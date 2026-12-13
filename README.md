@@ -17,13 +17,13 @@ During production outages or service degradations, engineering teams often lose 
   - Create incidents with title, affected service, environment (`production`, `staging`, `development`), severity (`SEV-1` to `SEV-4`), assignee, and description.
   - Transition incident statuses through `Open` → `Investigating` → `Mitigated` → `Resolved`.
   - Record root cause summaries, resolution notes, and timestamped investigation timeline updates.
-  - Delete resolved or duplicate incidents with creator/role authorization checks.
+  - Delete resolved or duplicate incidents.
 - **Live Search, Filtering & Operational Metrics**:
   - Real-time keyword search across incident code, title, service, and assignee.
-  - Server-side and client-side filtering by status and severity.
-  - Summary counters for open, critical (`SEV-1`/`SEV-2`), investigating, and resolved incidents.
+  - Server-side filtering by status and severity.
+  - Summary counters for total, open, critical active (`SEV-1`/`SEV-2`), and resolved incidents.
 - **Validation & Centralized Error Handling**:
-  - Mongoose schema validation, Express middleware error mapping (`ValidationError`, `CastError`, duplicate email `11000`, invalid JWT), and clean JSON error responses.
+  - Mongoose schema validation, Express middleware error mapping (`ValidationError`, `CastError`, duplicate key `11000`, invalid JWT), empty-update guard on `PATCH`, and clean JSON error responses.
 
 ---
 
@@ -57,6 +57,7 @@ incident-tracker/
 │           ├── AuthForm.jsx       # Login / Registration form with validation
 │           ├── Dashboard.jsx      # Filters, KPI summary, create/edit drawers
 │           └── IncidentCard.jsx   # Incident row card with status & severity actions
+├── docs/                          # Application & CodeZero screenshots
 └── server/                        # Express + Mongoose REST API (Port 5000)
     ├── .env.example
     ├── package.json
@@ -100,7 +101,7 @@ incident-tracker/
 
 ### 1. Clone the repository
 ```bash
-git clone https://github.com/<your-username>/incident-tracker.git
+git clone https://github.com/Antony-Rojes/incident-tracker.git
 cd incident-tracker
 ```
 
@@ -156,46 +157,49 @@ npm test
 
 ---
 
-## Screenshots
+## Demo Video & Screenshots
 
-> Add screenshots of your running application here before pushing to GitHub (e.g., `docs/screenshot-dashboard.png`, `docs/screenshot-detail.png`, `docs/code0-workspace.png`).
+- **Demo Video:** [Watch Walkthrough Video](https://drive.google.com/file/d/1o_zT1T0IK8q_kdJFZw0zAwyl7G7UqmTB/view?usp=sharing)
+
+### Login & Registration
+![Login Screen](docs/login.png)
+
+### Incident Dashboard & Audit Timeline
+![Dashboard](docs/dashboard.png)
+
+### Create Incident Modal
+![Create Incident Modal](docs/create-modal.png)
+
+### CodeZero (Code0) Analysis in VS Code
+![CodeZero Workspace](docs/code0-workspace.png)
 
 ---
 
 ## AI Development Experience (Code0 / CodeZero)
 
-During development, the **CodeZero (Code0)** VS Code extension (`frigga.code0`) was used as the primary engineering assistant across planning, code navigation, implementation, security checks, and testing. End-to-End Trace (POST /api/incidents): Traced from Dashboard.jsx → api.js → vite.config.js proxy → requireAuth → incidents.js → Incident.js; verified every field and 401/400 error path.
-Security Reviewer: Verified passwordHash (select: false), bcryptjs cost 10, JWT_SECRET startup check, and .gitignore exclusion; documented localStorage XSS trade-off and missing auth rate-limiting under Known Limitations.
-Bug Hunter: Confirmed CastError maps to 400 JSON, and caught that PATCH /:id accepted empty {} bodies and INC-#### had a check-then-create race; added empty-body validation (400) on PATCH /:id.
-Test Writer: Reviewed server/tests/api.test.js and added a ValidationError unit test covering errorHandler, verified with npm test (5/5 passing).
-
+During development, the **CodeZero (Code0)** VS Code extension (`frigga.code0`) was used to index the repository, trace cross-layer request flows, audit authentication security, uncover edge-case bugs, and expand unit test coverage.
 
 ### Documented Code0 Development Activities
 
-1. **Repository Indexing & Architecture Mapping (CodeZero Graph & Chat)**
-   - **How Code0 helped**: After initializing the `client/` and `server/` workspaces, CodeZero indexed the repository and mapped route handlers, Mongoose models, and React API calls in the Code Graph so cross-file dependencies were visible before editing.
-   - **Independent verification**: Verified every edge between `client/src/api.js`, `client/vite.config.js` (`/api` proxy), and `server/src/index.js` to ensure route prefixes and HTTP methods matched.
-   - **Outcome**: Clean separation of concerns across `models/`, `middleware/`, `routes/`, and `components/` with zero mismatched endpoint paths.
+1. **End-to-End Flow Trace (`POST /api/incidents`)**
+   - **How Code0 helped**: Indexed `client/` and `server/` and traced `POST /api/incidents` end-to-end from `client/src/components/Dashboard.jsx` (`handleCreate`) → `client/src/api.js` (`Bearer` header attachment) → `client/vite.config.js` (`/api` proxy to `localhost:5000`) → `server/src/index.js` (`requireAuth`) → `server/src/routes/incidents.js` → `server/src/models/Incident.js`.
+   - **Independent verification**: Verified field names (`title`, `service`, `environment`, `severity`, `assignee`, `description`), `201 Created` response shape, and error banner propagation on `400`/`401` responses in the running app.
+   - **Outcome**: Confirmed seamless client-to-database contract alignment across all 7 involved files.
 
-2. **Incident Schema & Validation Design**
-   - **How Code0 helped**: Assisted in designing the Mongoose `Incident` schema with enumerated severities (`SEV-1` to `SEV-4`), status transitions, automatic `incidentCode` generation, and embedded `timeline` audit events.
-   - **Independent verification**: Tested invalid payloads (missing title, invalid enum values, malformed ObjectIds) against `server/src/middleware/error.js` to confirm HTTP `400` responses instead of unhandled `500` crashes.
-   - **Outcome**: Reliable input validation at both Mongoose schema and Express route levels.
+2. **Authentication & Security Review (`Security Reviewer` Specialist)**
+   - **How Code0 helped**: Audited `server/src/middleware/auth.js`, `server/src/routes/auth.js`, `server/src/models/User.js`, and `.gitignore` for JWT secret handling, password hashing, and secret exposure risks.
+   - **Independent verification**: Confirmed `JWT_SECRET` is loaded strictly from `process.env` with a startup guard in `server/src/index.js`, `passwordHash` uses `bcryptjs` (cost 10) with `select: false`, and `.gitignore` excludes `server/.env`. Noted the specialist's findings on `localStorage` XSS trade-offs and missing auth rate-limiting under Known Limitations.
+   - **Outcome**: Validated zero leaked secrets in Git and documented concrete production hardening steps.
 
-3. **Authentication & Security Review (CodeZero Security Reviewer)**
-   - **How Code0 helped**: Reviewed `server/src/middleware/auth.js` and `server/src/routes/auth.js` for secret handling, password hashing strength, and protected route enforcement.
-   - **Independent verification**: Checked that `passwordHash` is never serialized back to clients, `.env` is excluded via `.gitignore`, and expired/malformed JWTs return `401 Unauthorized`.
-   - **Outcome**: Hardened JWT Bearer authentication flow with safe error messages.
+3. **Edge-Case & Error Handling Audit (`Bug Hunter` Specialist)**
+   - **How Code0 helped**: Analyzed `server/src/middleware/error.js` and `server/src/routes/incidents.js` for malformed MongoDB ObjectIds, empty update payloads, and `incidentCode` uniqueness races.
+   - **Independent verification**: Confirmed malformed ObjectIds trigger Mongoose `CastError` and return `400 Invalid resource ID format`. Verified that `PATCH /api/incidents/:id` previously accepted empty `{}` bodies and returned `200`, so added explicit empty-payload validation returning `400 Provide at least one field to update`.
+   - **Outcome**: Prevented silent no-op updates on `PATCH` and ensured consistent JSON error contracts across all routes.
 
-4. **Debugging Vite Proxy & Express 5 Error Propagation**
-   - **How Code0 helped**: Used CodeZero's Bug Hunter workflow to trace an issue where invalid MongoDB ObjectIds on `PATCH /api/incidents/:id` needed consistent `400` JSON formatting rather than raw Express HTML responses.
-   - **Independent verification**: Sent malformed IDs via `curl` and the browser UI to confirm `CastError` mapping in `error.js` returned `{ error: "Invalid resource ID" }`.
-   - **Outcome**: Consistent JSON error contract across all endpoints consumed by `client/src/api.js`.
-
-5. **Unit & Contract Test Generation (CodeZero Test Writer)**
-   - **How Code0 helped**: Drafted initial test cases in `server/tests/api.test.js` covering JWT middleware verification, Mongoose error normalization, and incident payload validation.
-   - **Independent verification**: Ran `npm test` in `server/` and inspected each assertion to verify edge cases (missing Bearer header, invalid token, validation error formatting).
-   - **Outcome**: Reproducible automated test suite runnable with zero extra test framework dependencies.
+4. **Unit Test Coverage Expansion (`Test Writer` Specialist)**
+   - **How Code0 helped**: Reviewed `server/tests/api.test.js` and identified untested branches in `errorHandler`, recommending coverage for Mongoose `ValidationError`.
+   - **Independent verification**: Added a `ValidationError` unit test to `server/tests/api.test.js` and ran `npm test` in `server/` to verify all 5 automated tests pass cleanly.
+   - **Outcome**: Reproducible automated test suite using Node's built-in `node:test` runner with zero external test dependencies.
 
 ---
 
@@ -203,4 +207,5 @@ Test Writer: Reviewed server/tests/api.test.js and added a ValidationError unit 
 
 - **Single-Tenant Team Board**: All authenticated engineers share the same incident workspace rather than isolated multi-organization workspaces.
 - **Polling Instead of WebSockets**: Incident updates appear on action or manual refresh rather than live WebSocket push notifications.
+- **Client Token Storage & Auth Hardening**: JWTs are stored in `localStorage` for SPA simplicity and `/api/auth` routes do not yet enforce rate-limiting or refresh-token rotation (recommended for production deployment).
 - **No External Alert Webhooks**: PagerDuty, Slack, or email notifications are out of scope for this assessment build.
