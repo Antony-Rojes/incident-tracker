@@ -112,6 +112,11 @@ router.patch('/:id', async (req, res) => {
   }
 
   const updates = req.body || {};
+  const allowedFields = ['title', 'description', 'service', 'environment', 'severity', 'assignee', 'status', 'rootCause', 'resolutionNotes'];
+  const hasUpdate = allowedFields.some((field) => updates[field] !== undefined);
+  if (!hasUpdate) {
+  return res.status(400).json({ error: 'Provide at least one field to update' });
+}
   const changes = [];
 
   if (updates.title !== undefined) incident.title = updates.title;

@@ -158,13 +158,17 @@ npm test
 
 ## Screenshots
 
-> Add screenshots of your running application here before pushing to GitHub (e.g., `docs/screenshot-dashboard.png`, `docs/screenshot-detail.png`).
+> Add screenshots of your running application here before pushing to GitHub (e.g., `docs/screenshot-dashboard.png`, `docs/screenshot-detail.png`, `docs/code0-workspace.png`).
 
 ---
 
 ## AI Development Experience (Code0 / CodeZero)
 
-During development, the **CodeZero (Code0)** VS Code extension (`frigga.code0`) was used as the primary engineering assistant across planning, code navigation, implementation, security checks, and testing.
+During development, the **CodeZero (Code0)** VS Code extension (`frigga.code0`) was used as the primary engineering assistant across planning, code navigation, implementation, security checks, and testing. End-to-End Trace (POST /api/incidents): Traced from Dashboard.jsx → api.js → vite.config.js proxy → requireAuth → incidents.js → Incident.js; verified every field and 401/400 error path.
+Security Reviewer: Verified passwordHash (select: false), bcryptjs cost 10, JWT_SECRET startup check, and .gitignore exclusion; documented localStorage XSS trade-off and missing auth rate-limiting under Known Limitations.
+Bug Hunter: Confirmed CastError maps to 400 JSON, and caught that PATCH /:id accepted empty {} bodies and INC-#### had a check-then-create race; added empty-body validation (400) on PATCH /:id.
+Test Writer: Reviewed server/tests/api.test.js and added a ValidationError unit test covering errorHandler, verified with npm test (5/5 passing).
+
 
 ### Documented Code0 Development Activities
 

@@ -71,3 +71,15 @@ test('Incident Mongoose model rejects invalid severity enum', async () => {
 
   await assert.rejects(() => doc.validate(), /SEV-1/);
 });
+
+test('errorHandler normalizes Mongoose ValidationError to 400 JSON', () => {
+  const res = createMockRes();
+  errorHandler(
+    { name: 'ValidationError', errors: { title: { message: 'Incident title is required' } } },
+    {},
+    res,
+    () => {}
+  );
+  assert.equal(res.statusCode, 400);
+  assert.equal(res.body.error, 'Incident title is required');
+});
